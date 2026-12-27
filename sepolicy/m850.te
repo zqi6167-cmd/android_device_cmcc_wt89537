@@ -1,0 +1,245 @@
+
+
+# M850 device-specific SELinux rules (LOS16 enforcing bring-up)
+
+# init sysfs writes from init.*.rc
+allow init sysfs_devices_system_cpu:file write;
+allow init sysfs_boot_adsp:file rw_file_perms;
+allow init sysfs_slpi:file rw_file_perms;
+allow init sysfs_wake_lock:file write;
+
+# m850_wifi_boot oneshot runs as shell domain
+allow init shell:process transition;
+allow init shell_exec:file { execute getattr open read };
+allow shell shell_exec:file { entrypoint read open execute execute_no_trans };
+
+# WiFi HAL: load wlan.ko and write /sys/module/wlan/parameters/fwpath
+allow hal_wifi_default sysfs_wlan_fwpath:file rw_file_perms;
+allow hal_wifi sysfs_wlan_fwpath:file rw_file_perms;
+allow hal_wifi_default vendor_file:system module_load;
+allow hal_wifi_default self:capability sys_module;
+allow hal_wifi_default wifi_prop:property_service set;
+allow hal_wifi_default wifi_prop:file r_file_perms;
+allow hal_wifi_default vendor_wifi_prop:property_service set;
+allow hal_wifi_default vendor_wifi_prop:file r_file_perms;
+
+# Bluetooth HAL property/state updates
+allow hal_bluetooth_default bluetooth_prop:property_service set;
+allow hal_bluetooth_default bluetooth_prop:file r_file_perms;
+allow hal_bluetooth_default vendor_bluetooth_prop:property_service set;
+allow hal_bluetooth_default vendor_bluetooth_prop:file r_file_perms;
+
+# qti_init_shell: btnvtool-conf.sh (BT MAC NV) / init.qcom.bt.sh (HCI firmware)
+allow qti_init_shell qti_init_shell_exec:file execute_no_trans;
+allow qti_init_shell btnvtool_exec:file { getattr open read execute execute_no_trans };
+typeattribute qti_init_shell vendor_executes_system_violators;
+allow qti_init_shell toolbox_exec:file { getattr open read execute execute_no_trans };
+allow qti_init_shell persist_bluetooth_file:dir { create_dir_perms w_dir_perms setattr };
+allow qti_init_shell persist_bluetooth_file:file create_file_perms;
+allow qti_init_shell persist_bluetooth_file:file setattr;
+allow qti_init_shell bt_device:chr_file rw_file_perms;
+
+# wcnss_service reads serial number property file
+dontaudit wcnss_service serialno_prop:file r_file_perms;
+
+# netmgrd baseband helper sockets
+allow netmgrd init:unix_stream_socket connectto;
+allow netmgrd property_socket:sock_file write;
+allow netmgrd netd_socket:sock_file write;
+
+# radio / rild legacy RIL<->QMUX sockets
+allow radio qmuxd_socket:sock_file write;
+typeattribute rild socket_between_core_and_vendor_violators;
+allow radio rild:unix_stream_socket connectto;
+typeattribute rild data_between_core_and_vendor_violators;
+allow rild system_data_file:file { getattr open read };
+
+# audio HAL data writes
+typeattribute hal_audio_default data_between_core_and_vendor_violators;
+allow hal_audio_default audio_data_file:dir { getattr search open read write add_name };
+allow hal_audio_default audio_data_file:file { getattr open read write create append };
+
+# minor platform denials
+allow webview_zygote zygote:unix_dgram_socket write;
+allow system_app fs_bpf:dir search;
+allow proc_net proc:filesystem associate;
+
+# qti_init_shell interpreters/rootfs scripts (early_boot/class_main/init.qcom/bt.sh)
+allow qti_init_shell rootfs:file { entrypoint read open execute execute_no_trans getattr };
+allow qti_init_shell shell_exec:file { entrypoint read open execute execute_no_trans getattr };
+allow qti_init_shell proc_boot_reason:file r_file_perms;
+get_prop(qti_init_shell, bluetooth_prop);
+set_prop(qti_init_shell, bluetooth_prop);
+
+# system_server reads RTC hctosys
+
+# radio loads vendor IMS JNI
+typeattribute radio system_executes_vendor_violators;
+allow radio vendor_file:file execute;
+
+# servicemanager proc read
+allow servicemanager init:file r_file_perms;
+
+# Enforcing-round fixes
+allow hal_bluetooth_default mnt_vendor_file:dir search;
+allow radio qmuxd_socket:dir search;
+allow dataservice_app vendor_file:file r_file_perms;
+
+# init sysfs perms (fmsmd_set chown/chmod in init.target.rc)
+allow init sysfs_fm:file { getattr open read write setattr };
+
+# audio HAL sysfs + audio_data_file socket
+allow hal_audio_default sysfs:dir { getattr open read search };
+allow hal_audio_default sysfs:file { getattr open read };
+allow hal_audio_default audio_data_file:sock_file { create unlink getattr open read write setattr };
+
+# early_boot pipe
+allow toolbox init:fifo_file write;
+
+# benign capability denials (functionality verified)
+dontaudit rild self:capability dac_override;
+dontaudit hvdcp self:capability dac_override;
+dontaudit shell self:capability dac_override;
+
+# ---- Enforcing round 5/6 (boot-critical denials from console-ramoops) ----
+# on init: write /sys/module/qpnp_rtc/parameters/poweron_alarm 1
+allow init sysfs_poweron_alarm:file w_file_perms;
+# on fs: write /proc/sys/vm/swappiness 150
+allow init proc_swappiness:file write;
+
+# qcom early_boot script chowns HDMI fb sysfs nodes; capability is neverallow-gated,
+# failures are harmless on this phone -> silence audit noise
+dontaudit qti_init_shell self:capability { dac_override dac_read_search };
+
+# /dsp is mounted at /vendor/dsp (labeled adsprpcd_file); init needs mounton
+allow init adsprpcd_file:dir mounton;
+
+# pm-service (vendor_per_mgr) and esepmdaemon talk to /dev/binder (legacy vendor misuse)
+typeattribute vendor_per_mgr binder_in_vendor_violators;
+typeattribute esepmdaemon binder_in_vendor_violators;
+allow vendor_per_mgr binder_device:chr_file rw_file_perms;
+allow esepmdaemon binder_device:chr_file rw_file_perms;
+
+# ---- Enforcing round 7 ----
+# rootfs symlinks /firmware -> /vendor/firmware_mnt and /dsp -> /vendor/dsp
+allow init m850_fw_mnt:lnk_file create_file_perms;
+allow init m850_dsp_mnt:lnk_file create_file_perms;
+
+# legacy vendor Binder users (libperipheral_client etc. open /dev/binder)
+typeattribute qseeproxy binder_in_vendor_violators;
+typeattribute rild binder_in_vendor_violators;
+allow qseeproxy binder_device:chr_file rw_file_perms;
+allow rild binder_device:chr_file rw_file_perms;
+allow vendor_per_mgr servicemanager:binder { call transfer };
+allow esepmdaemon servicemanager:binder { call transfer };
+allow qseeproxy servicemanager:binder { call transfer };
+allow rild servicemanager:binder { call transfer };
+
+# time_daemon reads /data/time (now vendor_time_data_file)
+allow time_daemon vendor_time_data_file:dir r_dir_perms;
+
+# ---- Enforcing round 8 ----
+# rootfs symlink traversal: VFS checks lnk_file read when following /firmware and /dsp
+allow domain m850_fw_mnt:lnk_file { getattr read };
+allow domain m850_dsp_mnt:lnk_file { getattr read };
+
+# NOTE: rild qcril.db /data/misc/radio (old 8.1 path) still denied; deferred to
+# baseband phase (needs /data/misc/radio -> /data/vendor/radio migration).
+
+# thermal-engine legacy socket in /dev/socket
+allow thermal-engine socket_device:sock_file create_file_perms;
+
+# servicemanager checks caller /proc/pid context of legacy vendor binder services
+allow servicemanager { vendor_per_mgr qseeproxy rild }:dir search;
+allow servicemanager { vendor_per_mgr qseeproxy rild }:file r_file_perms;
+
+# ---- Enforcing round 9 ----
+allow servicemanager esepmdaemon:dir search;
+allow servicemanager esepmdaemon:file r_file_perms;
+allow servicemanager vendor_per_mgr:process getattr;
+allow servicemanager esepmdaemon:process getattr;
+allow hal_audio_default audio_data_file:dir remove_name;
+dontaudit wcnss_service wifi_data_file:dir search;
+allow rild radio_data_file:dir search;
+allow rild system_data_file:file lock;
+dontaudit kernel device:dir write;
+dontaudit shell dalvikcache_data_file:dir write;
+typeattribute dataservice_app system_executes_vendor_violators;
+allow dataservice_app vendor_file:file { getattr open read execute execute_no_trans };
+allow radio vendor_file:file r_file_perms;
+
+# ---- Enforcing round 10 ----
+allow rmt_storage self:capability sys_admin;
+dontaudit rfs_access self:capability dac_override;
+
+# ---- Enforcing round 11 (final cleanup of benign boot denials) ----
+dontaudit rfs_access self:capability { dac_override dac_read_search };
+dontaudit qti_init_shell system_data_file:dir getattr;
+allow init proc_printk:file write;
+allow hvdcp sysfs:dir { getattr open read search };
+
+# ---- Enforcing round 12 ----
+allow init sysfs_emmc_dload:file setattr;
+allow surfaceflinger vendor_firmware_file:dir { getattr open read search };
+
+# ---- Enforcing round 13 ----
+# m850_net_defaults.sh runs in shell domain (seclabel) and reads script from /vendor/bin
+allow shell vendor_file:file r_file_perms;
+allow qti_init_shell proc_printk:file write;
+dontaudit rild self:capability dac_read_search;
+
+# ---- Enforcing round 14 ----
+allow qti_init_shell proc_printk:file { getattr open read write };
+allow rild vendor_toolbox_exec:file { getattr open read execute execute_no_trans };
+
+# ---- Enforcing round 15 ----
+# /data/misc/radio is now labelled radio_data_file (see file_contexts); rild writes
+# qcril.db / qcril_backup.db / qcril_prebuilt.db there.
+allow rild radio_data_file:dir rw_dir_perms;
+allow rild radio_data_file:file create_file_perms;
+
+# cnd (Qualcomm Connectivity Engine) asks for these at startup
+# dac_override is neverallow'd for this domain (global neverallow in domain.te),
+# so silence it; setuid can be granted explicitly.
+allow cnd self:capability setuid;
+dontaudit cnd self:capability dac_override;
+
+# .dataservices (QtiTetherService) registers qtitetherservice in servicemanager and
+# opens /dev/ipa.  Without these it fatal-loops on SecurityException (crash loop).
+allow dataservice_app qtitetherservice_service:service_manager add;
+allow dataservice_app ipa_dev:chr_file rw_file_perms;
+
+# pm-service (vendor_per_mgr) registers vendor.qcom.PeripheralManager in servicemanager
+# (see service.te / service_contexts: per_mgr_service)
+allow vendor_per_mgr per_mgr_service:service_manager add;
+
+# pm-service needs CAP_NET_RAW to bind AF_MSM_IPC sockets.  Without it the kernel's
+# ipc_router check_permissions() rejects every msm_ipc_router_bind() and pm-service
+# spins, flooding printk with "IPC_RTR: msm_ipc_router_bind: pm-service Do not have
+# permissions" (hundreds of messages/sec) and stalling boot.
+allow vendor_per_mgr self:capability net_raw;
+
+# ---- Enforcing round 17 ----
+# rild looks up vendor.qcom.PeripheralManager in the default servicemanager
+allow rild per_mgr_service:service_manager find;
+dontaudit rild vendor_file:file ioctl;
+set_prop(wcnss_service, wifi_prop);
+
+# ---- Enforcing round 16 ----
+# servicemanager checks caller /proc entry of rild while it registers binder services
+allow servicemanager rild:process getattr;
+# cnd startup capabilities (dac_read_search is neverallow-gated -> dontaudit)
+allow cnd self:capability setgid;
+dontaudit cnd self:capability dac_read_search;
+
+# servicemanager getattrs qseeproxy's /proc entry while it registers as a binder client
+allow servicemanager qseeproxy:process getattr;
+
+
+# ---- NFC (Android 9) ----
+# Legacy prebuilt NXP PN553 HAL (nfc_nci.default.so) opens its config-state
+# files under /data/nfc (nfc_data_file = core_data_file_type; full-Treble
+# neverallow forbids granting a vendor domain access). The HAL works without
+# them (re-applies NXP config on each INfc.open), so silence the denied
+# directory search instead of bypassing the neverallow.
+dontaudit hal_nfc_default nfc_data_file:dir search;

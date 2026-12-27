@@ -1,0 +1,43 @@
+# M850 (wt89537, msm8953/SDM450) CPU frequency scaling defaults.
+#
+# The 4.9 kernel is built with CONFIG_CPU_FREQ_DEFAULT_GOV_PERFORMANCE=y and
+# the stock 7.1.2 init.qcom.post_boot.sh (which used to select "interactive")
+# is not shipped on the 8.1 system.  All eight Cortex-A53 cores share a single
+# cpufreq policy (policy0, related_cpus=0-7), so without this file the policy
+# stays pinned at 1804800 kHz after every boot.
+#
+# "interactive" is not compiled into this kernel, so select the WALT-aware
+# schedutil governor instead.  It is built in (CONFIG_CPU_FREQ_GOV_SCHEDUTIL=y),
+# drops the shared policy to 652800 kHz when idle and ramps it back up on load.
+# The boot_completed write re-asserts the value after vendor daemons (perfd,
+# thermal-engine) have finished their late-init setup; perfd only manipulates
+# interactive/* (absent) and msm_performance/cpu_boost parameters, it never
+# writes scaling_governor, so it does not revert this setting.
+#
+# Relevant sysfs nodes (cpu0..7/cpufreq are symlinks to cpufreq/policy0):
+#   /sys/devices/system/cpu/cpufreq/policy0/scaling_governor
+#   /sys/devices/system/cpu/cpufreq/policy0/scaling_cur_freq
+#   /sys/devices/system/cpu/cpufreq/policy0/cpuinfo_cur_freq
+# schedutil tunables: /sys/devices/system/cpu/cpufreq/schedutil/
+#   (rate_limit_us=1000, hispeed_freq=0, hispeed_load=90, pl=0 - kept default)
+#
+# Measurements and rationale: wsl/oreo/sensors-cpu/CPU_REPORT.md.
+
+on boot
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor schedutil
+
+on property:sys.boot_completed=1
+    write /sys/devices/system/cpu/cpufreq/policy0/scaling_governor schedutil
+
+# M850 front white notification/breathing LED is PMI8950 MPP2 ("white").
+# The 4.9 DT (panel49.py) restores stock's qcom,led_mpp_2 child so leds-qpnp
+# registers /sys/class/leds/white with a 0..40 mA (5 mA steps) brightness
+# control.  The legacy lights HAL runs as system (uid 1000) and performs the
+# software fade in/out for notifications / low-battery pulse by writing
+# /sys/class/leds/white/brightness; the LED class node is created root:root
+# 0644, so hand it to system (stock 14.1 init.rc did the same for white).
+# (The smbcharger "red" sink is a separate, charging-rail-only LED and is not
+# the front breathing light; r15 targeted it by mistake.)
+on post-fs-data
+    chown system system /sys/class/leds/white/brightness
+    chmod 0664 /sys/class/leds/white/brightness

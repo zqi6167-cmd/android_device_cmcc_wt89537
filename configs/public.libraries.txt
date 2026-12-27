@@ -1,0 +1,7 @@
+# Vendor public libraries exposed to app classloader namespaces.
+# QtiTetherService (com.qualcomm.qti.tetherservice) calls
+# System.loadLibrary("QtiTether") -> /vendor/lib64/libQtiTether.so.
+# On Android 9, vendor libs are not reachable from app namespaces unless
+# listed here (nativeloader links /vendor/etc/public.libraries.txt into every
+# app classloader namespace). Verified on M850 2026-12-22.
+libQtiTether.so

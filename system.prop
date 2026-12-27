@@ -1,0 +1,102 @@
+#
+# system.prop for wt89537 (CMCC M850, msm8953)
+# Generated from stock /system/build.prop (M850_01.59.00RPD_CN.00) and mido cm-14.1 reference
+#
+
+# --- from stock build.prop ---
+DEVICE_PROVISIONED=1
+dalvik.vm.heapsize=36m
+dalvik.vm.heapsize=512m
+mm.enable.qcom_parser=1048575
+mm.enable.smoothstreaming=true
+mmp.enable.3g2=true
+persist.audio.fluence.speaker=false
+persist.audio.fluence.voicecall=true
+persist.audio.fluence.voicerec=false
+persist.cne.feature=1
+persist.data.mode=concurrent
+persist.data.netmgrd.qos.enable=true
+persist.debug.coresight.config=stm-events
+persist.debug.wfd.enable=1
+persist.demo.hdmirotationlock=false
+persist.fuse_sdcard=true
+persist.hwc.enable_vds=1
+persist.hwc.mdpcomp.enable=true
+persist.mm.sta.enable=0
+persist.radio.DROPSETENABLE=1
+persist.radio.apm_sim_not_pwdn=1
+persist.radio.calls.on.ims=0
+persist.radio.csvt.enabled=false
+persist.radio.custom_ecc=1
+persist.radio.jbims=0
+persist.radio.mt_sms_ack=20
+persist.radio.multisim.config=dsds
+persist.radio.rat_on=combine
+persist.radio.sib16_support=1
+persist.rild.nitz_long_ons_0=
+persist.rild.nitz_long_ons_1=
+persist.rild.nitz_long_ons_2=
+persist.rild.nitz_long_ons_3=
+persist.rild.nitz_plmn=
+persist.rild.nitz_short_ons_0=
+persist.rild.nitz_short_ons_1=
+persist.rild.nitz_short_ons_2=
+persist.rild.nitz_short_ons_3=
+persist.speaker.prot.enable=true
+persist.timed.enable=true
+qcom.hw.aac.encoder=true
+rild.libargs=-d /dev/smd0
+rild.libpath=/vendor/lib64/libril-qc-qmi-1.so
+ro.am.reschedule_service=true
+ro.fm.transmitter=false
+ro.frp.pst=/dev/block/bootdevice/by-name/config
+ro.opengles.version=196610
+ro.qualcomm.cabl=0
+ro.qualcomm.svi=0
+ro.sys.fw.bg_apps_limit=24
+ro.sys.fw.bservice_age=5000
+ro.sys.fw.bservice_enable=true
+ro.sys.fw.bservice_limit=5
+ro.sys.fw.dex2oat_thread_count=4
+ro.sys.fw.empty_app_percent=50
+ro.sys.fw.trim_cache_percent=100
+ro.sys.fw.trim_empty_percent=100
+ro.sys.fw.trim_enable_memory=2147483648
+ro.sys.fw.use_trim_settings=true
+ro.telephony.default_network=20,20
+ro.use_data_netmgrd=true
+ro.vendor.extension_library=libqti-perfd-client.so
+telephony.lteOnCdmaDevice=1
+
+# Bluetooth / NFC properties (stock 01.59 / mido; added 2026-12-15)
+bluetooth.hfp.client=1
+qcom.bluetooth.soc=smd
+persist.nfc.smartcard.config=SIM1,eSE1
+
+# Bluetooth HIDL HAL local BD address (added 2026-12-19).  Stock 7.1.2 read the
+# MAC from bt_config/NV inside Bluedroid and set no ro.bt.bdaddr_path; the 8.1
+# AOSP HIDL wrapper (hardware/interfaces/bluetooth/1.0/default) only knows
+# ro.bt.bdaddr_path / ro.boot.btmacaddr / persist.service.bdroid.bdaddr and
+# otherwise logs "No preset BDA! Generating BDA 22:22:.." and persists a random
+# persist.service.bdroid.bdaddr (the stack itself still uses the controller MAC
+# read via HCI_READ_BD_ADDR; only the vendor HAL's unused
+# wc_transport.stack_bdaddr is wrong).  /persist/bluetooth/.bdaddr is 17 ASCII
+# chars without newline, e.g. 44:C8:74:E6:6D:A6, derived from the factory NV
+# file /persist/bluetooth/.bt_nv.bin (bytes 3..8, little-endian BD address).
+# /persist survives system flashes; if the file is missing the HAL falls back to
+# the old random-address behaviour (harmless).
+ro.bt.bdaddr_path=/persist/bluetooth/.bdaddr
+
+# Camera: enable HAL3 so Snap selects Camera2/API2.  With HAL1 (default), Snap
+# runs API1/PhotoModule and snapshots only fill the top-left quarter of the
+# frame (2048x1536 of 4096x3072, rest zero -> green); API2/HAL3 writes the full
+# frame.  Added 2026-12-19 (r32 firmware-ize); see LineageOS_移植总报告 §16.8/16.9.
+persist.camera.HAL3.enabled=1
+persist.camera.dual.camera=0
+
+# Phase 4(2026-12-22): China Broadnet (46015, LTE-only) VoLTE/ViLTE bring-up.
+# No carrier_config entry exists for 46015; platform debug override enables IMS
+# using the legacy CAF IMS stack restored on Android 9.
+persist.dbg.volte_avail_ovr=1
+persist.dbg.vt_avail_ovr=1
+net.lte.ims.data.enabled=true

@@ -1,0 +1,8 @@
+# M850 device-specific service_manager types
+
+# pm-service (vendor_per_mgr) registers "vendor.qcom.PeripheralManager" in the
+# *default* servicemanager (legacy vendor misuse of /dev/binder).  The name is
+# already mapped to vendor_per_mgr_service in vndservice_contexts (vndbinder),
+# but a regular servicemanager registration needs its own service_manager_type;
+# default_android_service is neverallow'd.
+type per_mgr_service, service_manager_type;

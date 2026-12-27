@@ -1,0 +1,7 @@
+typeattribute hal_camera_default data_between_core_and_vendor_violators;
+allow hal_camera_default camera_data_file:sock_file write;
+allow hal_camera_default camera_data_file:dir { getattr open read search };
+allow hal_camera_default mm-qcamerad:unix_stream_socket connectto;
+allow hal_camera_default camera_socket:sock_file write;
+allow hal_camera_default thermal_socket:sock_file write;
+allow hal_camera_default socket_device:sock_file write;

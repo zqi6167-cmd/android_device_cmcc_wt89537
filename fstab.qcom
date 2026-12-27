@@ -1,0 +1,23 @@
+# Android fstab (Android 9, non-SAR ramdisk, full Treble) — DRAFT 2026-12-20
+# 布局 (D2): p52 system 3 GiB / p54 vendor 1 GiB / p53 data 24 GiB (未动)
+# 基于 8.1 fstab.qcom + 16.0 msm8953-common 模板，但**只做最小改动**：
+#   - 新增 /vendor 独立分区行（Treble 必需）
+#   - 保留 8.1 的挂载集合：persist/dsp/modem/oem/cache 仍由 init.target.rc 的 on fs
+#     手动 mount（/persist、/dsp、/firmware、/oem），不在 fstab 里重复声明
+#     （16.0 common 把它们放 fstab + /mnt/vendor/persist 等 Treble 标准路径；Phase 2 迁移
+#     audio/相机路径时再一并改，见 INIT_MIGRATION.md）
+#   - /data 沿用 8.1 的 encryptable=footer；sdcard/usbotg 保留 3.18/4.9 两套路径
+#
+#<src>                                                <mnt_point>  <type>  <mnt_flags and options>                     <fs_mgr_flags>
+/dev/block/bootdevice/by-name/system                  /system      ext4    ro,barrier=1,discard                        wait
+/dev/block/bootdevice/by-name/vendor                  /vendor      ext4    ro,barrier=1,discard                        wait
+/dev/block/bootdevice/by-name/boot                    /boot        emmc    defaults                                    defaults
+/dev/block/bootdevice/by-name/recovery                /recovery    emmc    defaults                                    defaults
+/dev/block/bootdevice/by-name/userdata                /data        f2fs    nosuid,nodev,noatime,discard,inline_xattr,inline_data,inline_dentry,flush_merge,extent_cache,mode=adaptive  wait,check,encryptable=footer
+/dev/block/bootdevice/by-name/cache                   /cache       ext4    nosuid,nodev,barrier=1                      wait,check
+/devices/soc/7864900.sdhci/mmc_host*                  /storage/sdcard1  vfat  nosuid,nodev     wait,voldmanaged=sdcard1:auto,noemulatedsd,encryptable=footer
+/dev/block/bootdevice/by-name/config                  /frp         emmc    defaults                                    defaults
+/devices/soc/7000000.ssusb/7000000.dwc3/xhci-hcd.0.auto*  /storage/usbotg  vfat  nosuid,nodev  wait,voldmanaged=usbotg:auto
+/devices/platform/soc/7864900.sdhci/mmc_host*         /storage/sdcard1  vfat  nosuid,nodev     wait,voldmanaged=sdcard1:auto,noemulatedsd,encryptable=footer
+/devices/platform/soc/7000000.ssusb/7000000.dwc3/xhci-hcd.0.auto*  /storage/usbotg  vfat  nosuid,nodev  wait,voldmanaged=usbotg:auto
+/dev/block/bootdevice/by-name/misc                    /misc        emmc    defaults                                    defaults

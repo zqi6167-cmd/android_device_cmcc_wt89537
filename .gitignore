@@ -1,0 +1,10 @@
+# Debug / backup files
+*.bak
+*.bak-*
+backup_files/
+sepolicy.old-8.1/
+
+# Prebuilt kernel & large modules (built from kernel repo)
+kernel
+kernel49-wlan.ko
+kernel49-wlan.ko.*

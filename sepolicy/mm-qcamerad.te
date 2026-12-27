@@ -1,0 +1,28 @@
+typeattribute mm-qcamerad data_between_core_and_vendor_violators;
+
+# legacy 7.1 mm-qcamera-daemon links 9.0 libbinder -> /dev/binder + servicemanager
+typeattribute mm-qcamerad binder_in_vendor_violators;
+allow mm-qcamerad binder_device:chr_file rw_file_perms;
+binder_use(mm-qcamerad)
+# 7.1 sensor client inside daemon looks up system sensorservice
+allow mm-qcamerad sensorservice_service:service_manager find;
+
+# wrapper /vendor/bin/mm-qcamera-daemon execs .real in same domain
+allow mm-qcamerad mm-qcamerad_exec:file execute_no_trans;
+
+# sensor BitTube socket peer created by system_server
+allow mm-qcamerad system_server:unix_stream_socket { read write };
+
+# /sys/devices/platform/soc/...qcom,cci/.../video4linux/videoN/name falls back to generic sysfs
+allow mm-qcamerad sysfs:file { getattr open read };
+
+type_transition mm-qcamerad camera_data_file:sock_file camera_socket "cam_socket1";
+type_transition mm-qcamerad camera_data_file:sock_file camera_socket "cam_socket2";
+type_transition mm-qcamerad camera_data_file:sock_file camera_socket "cam_socket3";
+allow mm-qcamerad camera_socket:dir w_dir_perms;
+allow mm-qcamerad camera_socket:sock_file { create unlink write };
+allow mm-qcamerad sysfs_graphics:file r_file_perms;
+# remove stale cam_socket* still labeled camera_data_file (e.g. pre-transition cam_socket3)
+allow mm-qcamerad camera_data_file:sock_file unlink;
+allow mm-qcamerad camera_data_file:file create_file_perms;
+allow mm-qcamerad camera_data_file:dir w_dir_perms;

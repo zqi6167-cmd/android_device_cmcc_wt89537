@@ -1,0 +1,15 @@
+sys.listeners.registered   u:object_r:vendor_tee_listener_prop:s0
+sys.post_boot.parsed       u:object_r:vendor_mpctl_prop:s0
+persist.net.doxlat         u:object_r:vendor_xlat_prop:s0
+camera.dual.mode           u:object_r:camera_prop:s0
+persist.camera.            u:object_r:camera_prop:s0
+# set by qseecomd after TZ keymaster app is loaded (keystore/gatekeeper wait on it)
+sys.keymaster.loaded      u:object_r:vendor_tee_listener_prop:s0
+# legacy 8.1 BT script props (config_bt in init.qcom.bt.sh; qcom policy only labels ro.vendor.*)
+ro.qualcomm.bluetooth.    u:object_r:vendor_bluetooth_prop:s0
+ro.qualcomm.bt.           u:object_r:vendor_bluetooth_prop:s0
+ro.bluetooth.dun          u:object_r:vendor_bluetooth_prop:s0
+ro.bluetooth.sap          u:object_r:vendor_bluetooth_prop:s0
+ro.bluetooth.hfp.ver      u:object_r:vendor_bluetooth_prop:s0
+# note: keep ro.bluetooth.* (e.g. a2dp_offload.supported read by audioserver) unmapped
+ro.qc.bluetooth.          u:object_r:vendor_bluetooth_prop:s0

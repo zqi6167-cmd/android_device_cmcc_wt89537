@@ -1,0 +1,34 @@
+# Boot reason
+type proc_boot_reason, fs_type, proc_type;
+
+# Camera
+type camera_socket, file_type, data_file_type;
+
+# Fingerprint
+type fpc_data_file, file_type, core_data_file_type, data_file_type;
+type fpce_socket, file_type;
+type fpc_sysfs, fs_type, sysfs_type;
+type gx_fpd_data_file, file_type, core_data_file_type, data_file_type;
+
+# Input devices
+type idc_file, file_type, vendor_file_type;
+type keylayout_file, file_type, vendor_file_type;
+
+# Rild
+type rild_file, file_type, vendor_file_type;
+
+# Rmt
+type debugfs_rmt, debugfs_type, fs_type;
+
+# Touchscreen
+type proc_touchpanel, fs_type, sysfs_type, proc_type;
+
+# Swappiness tunable written by init
+type proc_swappiness, fs_type, proc_type;
+
+# Rootfs symlink mountpoints (non-vendor types so init may create them)
+type m850_fw_mnt, file_type;
+type m850_dsp_mnt, file_type;
+
+# printk loglevel tunable written by init
+ type proc_printk, fs_type, proc_type;

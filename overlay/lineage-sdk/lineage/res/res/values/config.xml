@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     M850 (wt89537) overlay for org.lineageos.platform-res.
+     Migrated from the CM14.1 path overlay/vendor/cmsdk/cm/res/res/values/config.xml
+     (which LineageOS 15.1 no longer reads: the platform-res module moved to
+     lineage-sdk/lineage/res).  Values match stock 14.1 for proximity-on-wake and
+     hardware keys; config_deviceLightCapabilities is adapted for LineageOS 15.1.
+-->
+<resources>
+    <!-- Proximity check on wake (stock 14.1: on). -->
+    <bool name="config_proximityCheckOnWake">true</bool>
+    <integer name="config_proximityCheckTimeout">100</integer>
+    <bool name="config_proximityCheckOnWakeEnabledByDefault">true</bool>
+
+    <!-- Hardware keys (uncaptured, existing overlay values). -->
+    <integer name="config_deviceHardwareKeys">83</integer>
+    <integer name="config_deviceHardwareWakeKeys">64</integer>
+    <integer name="config_longPressOnAppSwitchBehavior">1</integer>
+
+    <!-- LEDs: M850 has ONE white PMI8950 MPP2 LED (/sys/class/leds/white,
+         5..40 mA in 5 mA steps), used for both notifications and
+         battery/charging; not RGB, no adjustable brightness.  The lights HAL
+         (M850_SYSFS_BACKLIGHT) maps any non-black color to this LED and does
+         an 8-level software fade in/out for notification / low-battery pulse.
+         (The qpnp-smbcharger "red" sink is charging-rail-only and does not
+         light the front LED; r15 targeted it by mistake.)
+         LIGHTS_PULSATING_LED = 8, LIGHTS_BATTERY_LED = 64 -> 72.
+         Stock/CM14.1 used 43 (RGB notif + RGB battery + pulsating + adjustable
+         notif brightness); LineageOS 15.1 added LIGHTS_BATTERY_LED (64) and
+         LineageBatteryLights.isSupported() requires it, so with 43/8 the
+         battery/charging light was never driven and the "Battery light"
+         settings entry (requiresConfigMask="64") was hidden. -->
+    <integer name="config_deviceLightCapabilities">72</integer>
+</resources>
